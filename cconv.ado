@@ -1,4 +1,4 @@
-*! version 1.1.0  20nov2025  I I Bolotov
+*! version 1.1.3  04dec2026  I I Bolotov
 program def cconv
 	version 15
 	/*
@@ -129,13 +129,70 @@ loc VV        void
 mata:
 mata set matastrict on
 
+`SS' _cconv_unescape(`SS' s)
+{
+    `RS' i, n
+    `SS' c, out
+
+    // decode the JSON escapes kept by libjson and copy every other byte as
+    // it is: ustrunescape() reads the UTF-8 bytes of non-ASCII text as
+    // Latin-1 and garbles them
+    out = ""
+    n   = strlen(s)
+    for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (c != char(92) | i == n) {                  /* not an escape      */
+            out = out + c
+            continue
+        }
+        i++
+        c = substr(s, i, 1)
+        if      (c == "b") out = out + char(8)
+        else if (c == "f") out = out + char(12)
+        else if (c == "n") out = out + char(10)
+        else if (c == "r") out = out + char(13)
+        else if (c == "t") out = out + char(9)
+        else if (c == "u" & i + 4 <= n) {              /* \uXXXX             */
+            out = out + uchar(frombase(16, substr(s, i + 1, 4)))
+            i   = i + 4
+        }
+        else out = out + c                             /* \\  \"  \/         */
+    }
+    return(out)
+}
+
+`SS' _cconv_clean(`SS' s)
+{
+    // match a value as Unicode NFC (e + U+0301 as U+00E9) without the outer
+    // whitespace str.strip() removes in pyconvertu (\s and U+001C-U+001F);
+    // the value itself is kept and returned if nothing matches
+    return(ustrregexra(ustrnormalize(s, "nfc"),
+                       "^[\s\x{1c}-\x{1f}]+|[\s\x{1c}-\x{1f}]+$", ""))
+}
+
+`SS' _cconv_value(`PP'(`CC' libjson `S') `S' element, `SS' key)
+{
+    `SS' s
+
+    // read a string value: libjson returns "" for a missing key, and an empty
+    // JSON string as its two quotes, since parseQuotedString() takes the
+    // range s[k..k-1], which Mata counts down; no other value is two quotes
+    // (an inner quote stays escaped as \"), so they are read as ""
+    s = element->getAttributeScalar(key, "")
+    if (s == "") {
+        errprintf("Missing attribute '%s' in JSON\n", key)
+        exit(error(7102))
+    }
+    return(s == char(34) + char(34) ? "" : s)
+}
+
 `VV' _cconv(`SS' json_file, `RS' info, `RS' dump, `RS' print,  |            ///
             `SS' to, `SS' varname)
 {
     `PP'(`CC' libjson `S') `S' json, metadata, classification, dummy, element
     `RS' fh,   n,  i, j, f
     `SC' re,   v
-    `SS' tmpf, s
+    `SS' tmpf, s, t
 
     // general configuration
     info  = info  != . ? info  : 0                     /* flag: print info   */
@@ -185,11 +242,7 @@ mata set matastrict on
                 dummy = libjson::webcall(tmpf, J(0,2,""))
                 for (i = 1; i <= classification->arrayLength(); i++) {
                     element = classification->getArrayValue(i)
-                    s       = element->getAttributeScalar(to, "")
-                    if (s == "") {
-                        errprintf("Missing attribute '%s' in JSON\n", to)
-                        exit(error(7102))
-                    }
+                    s       = _cconv_value(element, to)
                     dummy->addAttributeScalar(to, s)
                 }
                 classification = dummy
@@ -209,21 +262,18 @@ mata set matastrict on
     if (dump & (n > st_nobs())) st_addobs(n - st_nobs())
     for (i = 1; i <= classification->arrayLength(); i++) {
         element = classification->getArrayValue(i)
-        re[i]   = ustrunescape(element->getAttributeScalar("regex", ""))
-        v[i]    = element->getAttributeScalar(to, "")
-        if (v[i] == "") {
-            errprintf("Missing attribute '%s' in JSON\n", to)
-            exit(error(7102))
-        }
+        re[i]   = _cconv_unescape(_cconv_value(element, "regex"))
+        v[i]    = _cconv_value(element, to)
     }
     if (dump) {
         for (i = 1; i <= n; i++) st_sstore(i, varname, v[i])
     } else {
         for (i = 1; i <= st_nobs(); i++) {
             s = st_sdata(i, varname)
+            t = _cconv_clean(s)                        /* NFC, trimmed       */
             f = 1
             for (j = 1; j <= n; j++) {
-                if (ustrregexm(s,re[j], 1)) {
+                if (re[j] != "" & ustrregexm(t, re[j], 1)) { /* "": no match */
                     if (print) {
                         printf("%s\n", v[j])
                         f = 0
