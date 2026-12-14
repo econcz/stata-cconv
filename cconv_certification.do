@@ -1,7 +1,8 @@
-*! version 1.1.2  04dec2026  I I Bolotov
-* CERTIFICATION FILE for cconv 1.1.2                                            
+*! version 1.1.4  14dec2026  I I Bolotov
+* CERTIFICATION FILE for cconv 1.1.4
 * (reference values: the shared examples of the READMEs of pyconvertu 1.2.0     
 * for Python, rconvertu 1.2.0, ConvertU.jl 1.0.0, and mconvertu 1.0.0)          
+* Unicode checks also compare the custom rules with pyconvertu if available.
 version 15
 clear all
 set more off
@@ -284,7 +285,82 @@ quietly cconv __classification, to(x) generate(x) from(`esc')
 assert _N == 7 & x[4] == "true" & x[5] == "-1.5e3" & x[7] == "GI"
 assert x[6] == "invalid pattern" & x[3] == uchar(233) + uchar(128512)
 
-* replace promotes the storage type and never truncates: str1 to str12, and     
+* Dotted and dotless i: skipping an earlier rule can give the wrong country.
+clear
+input str8 field strL text strL ref
+"iso3" "İT"                          "ITA"
+"iso3" "ındia"                       "IND"
+"iso3" "Guinea-Bİssau"               "GNB"
+"iso3" "Guinea-Bıssau"               "GNB"
+"iso3" "Vİerges des États-Unis (les Îles)" "VIR"
+"iso3" "Vıerges des États-Unis (les Îles)" "VIR"
+"iso3" "Djibouti"                    "DJI"
+"iso3" "India"                       "IND"
+end
+quietly replace text = text + uchar(775) in 7
+quietly replace text = "i" + uchar(775) + text in 8
+_cert_check
+
+* The exact initial is tested before the general rule. NFC composes
+* I + U+0307 but leaves i + U+0307 as two characters.
+tempfile cities
+file open fh using `"`cities'"', write text replace
+file write fh `"[{"regex":"^(?-i:İ)stanbul$","x":"dotted"},"' _n
+file write fh `"{"regex":"^[^i]stanbul$","x":"other"},"' _n
+file write fh `"{"regex":"^[H-J]stanbul$","x":"city"},"' _n
+file write fh `"{"regex":"^(i) `b'`b'1$","x":"repeat"},"' _n
+file write fh `"{"regex":"^i`b'`b'b`b'`b'W$","x":"mark"},"' _n
+file write fh `"{"metadata":{"x":"label"}},{"sources":["test"]}]"' _n
+file close fh
+clear
+input str8 field strL text strL ref
+"x" "İstanbul" "dotted"
+"x" "Istanbul" "city"
+"x" "istanbul" "city"
+"x" "ıstanbul" "city"
+"x" "Xstanbul" "other"
+"x" "İ i"      "repeat"
+"x" "I ı"      "I ı"
+"x" "i"        "mark"
+"x" "I"        "dotted"
+"x" "i"        ""
+end
+quietly replace text = text + uchar(775) in 8/10
+quietly replace text = text + "stanbul" in 9/10
+quietly replace ref = text in 10
+_cert_check from(`cities')
+if `py' {
+	quietly pyconvertu text, to(x) generate(py) from(`cities')
+	assert py == ref
+}
+
+* A parenthesis in a verbose comment does not close the exact group.
+* I must keep the same winning rule alone and beside a dotted I.
+tempfile verbose
+clear
+input str8 field strL text strL ref
+"x" "I" "SECOND"
+"x" "İ" "SECOND"
+"x" "i" "FIRST"
+"x" "ı" "SECOND"
+end
+foreach note in "#)(" "# [ (?i:" "# )" {
+	file open fh using `"`verbose'"', write text replace
+	file write fh `"[{"regex":"(?x)^(?-i:`note'`b'ni)$","x":"FIRST"},"' _n
+	file write fh `"{"regex":"(?s).*","x":"SECOND"},"' _n
+	file write fh `"{"metadata":{"x":"label"}},{"sources":["test"]}]"' _n
+	file close fh
+	preserve
+	_cert_check from(`verbose')
+	generate byte k = _n
+	gsort -k
+	_cert_check from(`verbose')
+	keep if text == "I"
+	_cert_check from(`verbose')
+	restore
+}
+
+* replace promotes the storage type and never truncates: str1 to str12, and
 * str12 to strL for a value longer than 2045 bytes                              
 tempfile long
 file open fh using `"`long'"', write text replace

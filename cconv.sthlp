@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.1.2  04dec2026}{...}
+{* *! version 1.1.4  14dec2026}{...}
 {viewerjumpto "Syntax" "cconv##syntax"}{...}
 {viewerjumpto "Description" "cconv##description"}{...}
 {viewerjumpto "Classification" "cconv##classification"}{...}
@@ -30,7 +30,7 @@ The two are separate packages. {cmd:cconv} itself is installed from SSC
 {cmd:. ssc install cconv, replace}{p_end}
 
 {phang}
-The development version, with the certification file, is on
+The GitHub release, with the certification file, is on
 {browse "https://github.com/econcz/stata-cconv":GitHub}; copy its files into
 a folder on the {helpb adopath}, e.g., the PERSONAL folder. {bf:libjson} is
 installed with {cmd:ssc install libjson}; if {bf:libjson.mlib} is not found,
@@ -38,6 +38,19 @@ installed with {cmd:ssc install libjson}; if {bf:libjson.mlib} is not found,
 command itself, which needs an internet connection once. The examples below
 were run with the SSC version of {bf:libjson} distributed on 6 September
 2014.{p_end}
+
+{pstd}
+For version 1.1.4 from conda, run
+{cmd:conda install -c ilyabolotov stata-cconv}
+in a terminal. Add the package directory to Stata's search path for
+the current session (replace {it:prefix} with the environment path):
+{p_end}
+
+{phang}
+{cmd:. adopath ++ "prefix/share/stata/ado"}{p_end}
+
+{phang}
+{cmd:. which cconv}{p_end}
 
 {marker syntax}{...}
 {title:Syntax}
@@ -143,14 +156,16 @@ object is a record. The JSON escapes of the strings, keys included, are
 decoded, and every record with a non-empty {bf:regex} and the field
 {opt to()} is matched with
 {cmd:ustrregexm()} (ICU), case-insensitively and without a multiline flag,
-so {bf:^} and {bf:$} anchor the whole value. A pattern that ICU cannot
-compile is skipped.{p_end}
+so {bf:^} and {bf:$} anchor the whole value. As in Python, a literal
+{bf:i} matches {bf:i}, {bf:I}, {bf:İ}, and {bf:ı}. Use {bf:(?-i:İ)} to
+require the dotted capital. A word character ({bf:\w}) is a letter, a
+number, or an underscore. A pattern that ICU cannot compile is skipped.{p_end}
 {p 8 11 2}
 3. {bf:First match wins.} The records are tried in the order of the file;
 the value of the field {opt to()} of the first record whose pattern matches
 is returned (the value itself if the field is {bf:null}). A match of zero
-width, e.g., of {bf:(?=a)}, counts. Each distinct clean copy is matched once,
-record by record, so each pattern is compiled at most once per call.{p_end}
+width, e.g., of {bf:(?=a)}, counts. Each record is tried on the distinct
+clean values that no earlier record matched.{p_end}
 {p 8 11 2}
 4. {bf:Unmatched value.} A value that matches nothing is returned unchanged,
 not normalized or trimmed; an empty string is not matched at all.{p_end}
@@ -224,10 +239,9 @@ shipped with {helpb pyconvertu}, {bf:iso4217-2026_all.json} (ISO 4217, 182
 records) and {bf:iso0639-2_all.json} (ISO 639-2, 487 records), are read
 with {opt from()}. ICU supports the named characters, e.g.,
 {bf:\N{c -(}LATIN SMALL LETTER D WITH STROKE{c )-}}, in three of their
-patterns (USD, VND, and Māori), but it can differ from Python on unusual
-input: e.g., a combining accent (U+0301) before {it:Dollar surinamais} is a
-word character for ICU, so {cmd:cconv} returns that value unchanged, while
-{helpb pyconvertu} gives {bf:SRD}. The currency file keeps withdrawn codes
+patterns (USD, VND, and Māori). A combining accent (U+0301) before
+{it:Dollar surinamais} is not a word character for {cmd:cconv}, so the
+result is {bf:SRD}, as in {helpb pyconvertu}. The file keeps withdrawn codes
 for historical data, so a conversion through a numeric code can end in
 another currency: {bf:ANG} gives {bf:532} ({bf:isoN}), the code that ISO 4217
 now assigns to {bf:XCG}, so {bf:532} gives {bf:XCG} ({bf:iso3}).
@@ -299,11 +313,13 @@ rather than {bf:\b}, and accented letters as {bf:\xe9} escapes rather than
 bundled file; a named character such as
 {bf:\N{c -(}LATIN SMALL LETTER E WITH ACUTE{c )-}} works in every version
 for Latin, Greek, and Cyrillic letters and for punctuation, currency, and
-letterlike symbols. Even this subset leaves differences: the engines
-disagree on whether some characters are word characters ({bf:\w}), e.g., a
-lone combining accent (U+0301) or {bf:²}, and on special case folds (ICU
-matches {bf:ß} with {bf:ss}), so test unusual input in each version you
-use.{p_end}
+letterlike symbols. Use {bf:[iIİı]} to match all four forms even in older
+versions. Other case folds can differ (ICU matches {bf:ß} with {bf:ss}).
+Use numbered groups rather than Python's {bf:(?P<name>...)} and literal
+letters rather than Python's octal escapes. Conversely, ICU accepts the
+named backreference {bf:(?<n>i)\k<n>} and the escape {bf:\x{c -(}69{c )-}},
+both invalid in Python. Use {bf:(i)\1} and {bf:\x69} instead. Test unusual
+input in each version you use.{p_end}
 
 {pstd}
 {bf:libjson} only reads JSON, so {cmd:cconv} cannot write a classification.
@@ -365,20 +381,19 @@ lines up to that width, is the reliable copy.
 
 {pstd}
 The same converter is available in Python
-({browse "https://pypi.org/project/pyconvertu/":pyconvertu} 1.2.0), R
-({browse "https://cran.r-project.org/package=rconvertu":rconvertu} 1.2.0),
-Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.0.0,
+({browse "https://github.com/econcz/pyconvertu":pyconvertu} 1.2.2), R
+({browse "https://github.com/econcz/rconvertu":rconvertu} 1.2.2),
+Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.0.2,
 a port of rconvertu), and MATLAB
-({browse "https://github.com/econcz/mconvertu":mconvertu} 1.1.0, which
+({browse "https://github.com/econcz/mconvertu":mconvertu} 1.1.2, which
 needs base MATLAB only and also runs in GNU Octave). The MATLAB package is
-also on
-{browse "https://www.mathworks.com/matlabcentral/fileexchange/185412-mconvertu":MATLAB Central File Exchange}
+also available through MATLAB Central File Exchange (entry 185412)
 and, as {cmd:matlab-mconvertu}, in the conda channel {cmd:ilyabolotov}, as
 are the Python, R, and Julia versions ({cmd:pyconvertu},
 {cmd:r-rconvertu}, and {cmd:julia-convertu}) and this command
 ({cmd:stata-cconv}). Their READMEs contain the same examples with their
 output. In Stata,
-{helpb pyconvertu} 1.4.2 converts with Python. All six share the bundled
+{helpb pyconvertu} 1.4.4 converts with Python. All six share the bundled
 classification and give the same results on its codes and English and French
 names.
 
@@ -448,10 +463,9 @@ with ICU, while {cmd:pyconvertu} matches every value in Python (see
 {title:Examples}
 
 {pstd}
-Each example below is self-contained and was run with {cmd:cconv} 1.1.2
-(Stata 19, macOS arm64); the results equal those in the READMEs of the
-other versions. The certification file {bf:cconv_certification.do} asserts
-them.
+Examples 1 to 7 were run with {cmd:cconv} 1.1.4 (Stata 19, macOS arm64).
+Example 8 illustrates the change in 1.1.4. The certification file
+{bf:cconv_certification.do} includes checks of the four forms of {bf:i}.
 
         * 1. Names and codes to ISO 3166-1 codes: names in English and French,
         * an alpha-2 and a numeric code, Kosovo, and an unknown name. The
@@ -609,6 +623,28 @@ them.
         {cmd:. sysuse world-d, clear}
         {cmd:. cconv countrycode, to(isoN) print}
 
+        * 8. Dotted and dotless i. An earlier, more specific country
+        * pattern must win over the later pattern for Guinea
+        {cmd:. clear}
+        {cmd:. input strL text}
+        {cmd:  "Guinea-Bİssau"}
+        {cmd:  "Guinea-Bıssau"}
+        {cmd:  "Guinea"}
+        {cmd:  "İstanbul"}
+        {cmd:  "Istanbul"}
+        {cmd:  end}
+        {cmd:. cconv text, to(iso3) generate(code)}
+        {cmd:. assert code == "GNB" in 1/2}
+        {cmd:. assert code == "GIN" in 3}
+        {cmd:. assert code == text in 4/5}
+
+{pstd}
+The country file has no rule for the city. In a file of your own, the
+pattern {bf:^istanbul$} matches all four initials. To distinguish
+{it:İstanbul} from {it:Istanbul}, put {bf:^(?-i:İ)stanbul$} first, with a
+different result. NFC turns {bf:I} followed by U+0307 into {bf:İ}, but
+{bf:i} followed by U+0307 remains two characters.
+
 {marker results}{...}
 {title:Stored results}
 
@@ -715,6 +751,14 @@ for an unexpected error in Mata. {it:Remedy:} check the file, e.g., with
 {marker limitations}{...}
 {title:Limitations}
 
+{pstd}
+{bf:Custom expressions.} The bundled classification and a file supplied
+with {opt from()} use Stata's ICU engine. It has no time limit here.
+Nested repetitions of a group that can match an empty string can stall
+even on short inputs. Use a single repetition when possible, for example
+{bf:^a*$} to match only a sequence of zero or more letters a. Test new
+patterns separately on both matches and misses.{p_end}
+
 {phang}{c -} {bf:Patterns, not a dictionary.} The conversion is as good as
 the regular expressions: a misspelling or a variant they do not cover is
 returned unchanged, and an ambiguous name goes to the record that takes it
@@ -735,7 +779,8 @@ full-width letters) are left to the patterns.{p_end}
 {phang}{c -} {bf:Regular-expression dialects.} The same pattern can behave
 differently in ICU ({cmd:cconv}), Python's {bf:re} ({helpb pyconvertu}),
 PCRE (R, Julia), and MATLAB's {bf:regexp}, e.g., {bf:\b}, {bf:\u} escapes,
-word characters, or special case folds; the portable subset of
+word characters, or special case folds. A backreference in a pattern with
+a case-sensitive group can still differ on {bf:İ}. The portable subset of
 {help cconv##classification:Classification} avoids most of these
 differences.{p_end}
 {phang}{c -} {bf:Long printed lines.} Stata wraps a printed line longer than
@@ -743,8 +788,8 @@ the line size, so the JSON printed by {cmd:__info}, {cmd:__dump}, and
 {cmd:__classification} with {opt print} is split in a log where a value is
 long (see {opt print}); the file itself is the reliable copy.{p_end}
 {phang}{c -} {bf:Speed.} {cmd:cconv} cleans and converts each distinct value
-once and tries each record once, with one call of {cmd:ustrregexm()} on the
-values that no earlier record matched. With the bundled classification,
+once and tries each record on the values that no earlier record matched.
+With the bundled classification in version 1.1.2,
 100,000 observations with five distinct values ({it:AF}, {it:Zimbabwe},
 {it:Atlantis}, {it:Czechia}, and {it:中国}) take about 0.3 seconds
 ({helpb pyconvertu}: about 2.8 seconds), and 100,000 distinct values about 8
@@ -760,7 +805,19 @@ classification of your own with {helpb pyconvertu} or another version, which
 reject them.{p_end}
 
 {marker whatsnew}{...}
-{title:What's new in version 1.1.2}
+{title:What's new in version 1.1.4}
+
+{pstd}
+Version 1.1.4 matches the four forms of {bf:i} as in {helpb pyconvertu},
+also in classes and ranges. For example, {it:Guinea-Bİssau} now gives
+{bf:GNB} instead of {bf:GIN}. A combining dot left after NFC is no longer
+a word character. The classification file itself has not changed.
+Each rule is translated independently of the other observations. In verbose
+mode ({bf:(?x)}), parentheses in a line comment do not alter the case
+setting of a surrounding {bf:(?-i:...)} group. Thus {bf:I} has the same
+result by itself and alongside {bf:İ}.
+
+{title:Changes in version 1.1.2}
 
 {pstd}
 Version 1.1.2 (previous release 1.1.0) brings {cmd:cconv} in line with
@@ -868,7 +925,7 @@ and the certification file {bf:cconv_certification.do} was added.{p_end}
 {p 8 8 2}
 Bolotov, I. (2025). CCONV: Stata module to convert a string variable to a
     classification from a built-in or user-defined JSON file using
-    libjson (version 1.1.2). Available from
+    libjson (version 1.1.4). Available from
     {browse "https://ideas.repec.org/c/boc/bocode/s459544.html"}.
 
 {title:License}
@@ -877,3 +934,5 @@ Bolotov, I. (2025). CCONV: Stata module to convert a string variable to a
 {cmd:cconv} is free software under the MIT License; see the file
 {bf:LICENSE} at {browse "https://github.com/econcz/stata-cconv"}.
 {bf:libjson} is a separate package with its own terms.{p_end}
+
+

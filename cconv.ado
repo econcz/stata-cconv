@@ -1,4 +1,4 @@
-*! version 1.1.2  04dec2026  I I Bolotov
+*! version 1.1.4  14dec2026  I I Bolotov
 program def cconv
 	version 15
 	/*
@@ -8,8 +8,8 @@ program def cconv
 		strings, keys included, are decoded, and the patterns are matched with  
 		ustrregexm() (ICU, case-insensitive) on the NFC form of each value      
 		without outer whitespace; each distinct value is cleaned and converted  
-		once, record by record in the order of the file, so that each pattern   
-		is compiled once per call. The first matching record wins; a value that 
+		once, record by record in the order of the file. The four forms of i
+		match as in Python. The first matching record wins; a value that
 		matches nothing, or whose field is null, is returned unchanged, as is   
 		an empty string (the missing value of a string variable), which is      
 		never matched; a value that is not a string is returned as its compact  
@@ -680,14 +680,111 @@ mata set matastrict on
     *p = res
 }
 
+`SS' _cconv_class(`SS' x, `RS' fold, `SS' word, `SS' other)
+{
+    `RS' i
+    `RC' hit
+    `SS' q, e
+
+    // Keep an escaped backslash. ICU allows a set inside another set.
+    q = ""
+    for (i = 1; i <= strlen(x); i++) {
+        e = substr(x, i, 1)
+        if (e == char(92)) {
+            e = substr(x, i++, 2)
+            if      (e == "\w") e = word
+            else if (e == "\W") e = other
+        }
+        q = q + e
+    }
+    if (! fold) return(q)
+    // Let ICU read the range endpoints and the escapes. A class that
+    // includes one i includes all four, or excludes all four if negated.
+    hit = ustrregexm(("I" \ "i" \ "İ" \ "ı"), q, 1)
+    if (min(hit) == max(hit)) return(q)
+    if (substr(q, 1, 2) == "[^") return("(?:(?![Iiİı])" + q + ")")
+    return("(?>[Iiİı]|" + q + ")")
+}
+
+`SS' _cconv_pattern(`SS' p, `RS' lower)
+{
+    `RS' fold, verbose, exact, ref
+    `SS' token, word, other, edge, stack, s, q, x, a
+
+    // Python's \w excludes combining marks, e.g., a dot left after NFC.
+    // A word boundary has a word character on exactly one side.
+    lower = 0
+    if (ustrregexm("", p, 1) < 0) return(p)            /* invalid pattern    */
+    word  = "[\p{L}\p{N}_]"
+    other = "[^\p{L}\p{N}_]"
+    edge  = "(?:(?<=" + word + ")(?!" + word + ")|(?<!" + word +            ///
+            ")(?=" + word + "))"
+    // Read a class, escape, group name, comment, or option as one token.
+    // Translate literals only where the pattern ignores case.
+    token = "(?s)^(.*?)(" +                                                ///
+            "\[\^?\]?(?:\\.|\[:[^:]+:\]|[^\]\\])*\]|" +                 ///
+            "\\(?:Q.*?(?:\\E|$)|[pPN]\{[^}]*\}|k<[^>]*>|" +              ///
+            "u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|x(?:\{[0-9a-fA-F]+\}|" +   ///
+            "[0-9a-fA-F]{2})|.)|" +                                        ///
+            "\(\?(?:#[^)]*\)|<\w+>|[a-zA-Z-]+[:)])|[()#Iiİı])"
+    s = p
+    q = stack = ""
+    fold = 1
+    ref = exact = verbose = 0
+    while (ustrregexm(s, token) == 1) {
+        q = q + ustrregexs(1)
+        x = ustrregexs(2)
+        s = substr(s, strlen(ustrregexs(0)) + 1, .)
+        a = substr(x, 1, 1)
+        // A verbose line comment may contain unbalanced groups or sets.
+        // Skip it before reading another token, retaining the line break.
+        if (x == "#" & verbose) {
+            s = ustrregexrf(s, "(?s)^(?:\\.|[^\\\n])*", "")
+            continue
+        }
+        if (a == "(") {
+            if (substr(x, -1, 1) != ")") {
+                stack = (fold ? "1" : "0") + (verbose ? "1" : "0") + stack
+            }
+            if (ustrregexm(x, "^\(\?[a-zA-Z-]+[:)]$")) {
+                if (strpos(x, "x")) verbose = ! ustrregexm(x, "-.*x")
+                if (strpos(x, "i")) {
+                    fold = ! ustrregexm(x, "-.*i")
+                    if (! fold) exact = 1
+                }
+            }
+        }
+        else if (x == ")") {
+            if (stack == "") return(p)
+            fold = substr(stack, 1, 1) == "1"
+            verbose = substr(stack, 2, 1) == "1"
+            stack = substr(stack, 3, .)
+        }
+        else if (x == "\w") x = word
+        else if (x == "\W") x = other
+        else if (x == "\b") x = edge
+        else if (x == "\B") x = "(?!" + edge + ")"
+        else if (a == "[" | ustrregexm(x, "^\\[uxUN]")) {
+            x = _cconv_class(x, fold, word, other)
+        }
+        else if (fold & anyof(("I", "i", "İ", "ı"), x)) x = "[Iiİı]"
+        else if (ustrregexm(x, "^\\[1-9k]")) ref = 1
+        q = q + x
+    }
+    q = q + s
+    if (ustrregexm("", q, 1) < 0) return(p)
+    lower = ref & ! exact
+    return(q)
+}
+
 `VV' _cconv(`SS' json_file, `SS' mode, `RS' print, | `SS' to, `SS' varname)
 {
     `JP' `S' json, element
     `JP' colvector rec, meta
-    `RS' i, j, n
+    `RS' i, j, n, lower
     `RC' nul, g, h, hit, todo, todo2, m
     `SR' names, rawkeys
-    `SC' re, v, s, u, c, res
+    `SC' re, v, s, u, c, res, x
     `SS' raw, p
 
     // step 1: read the file and compute the result of mode (convert,
@@ -747,8 +844,7 @@ mata set matastrict on
     }
 
     // convert to classification: the records with a regex and the field
-    // to(), in the order of the file, each tried once, with one call of
-    // ustrregexm() that compiles its pattern, on the distinct cleaned values
+    // to(), in the order of the file, each tried once on the cleaned values
     // that no earlier record matched (a pattern that ICU cannot compile
     // returns -1 and matches nothing), so the first match wins as before
     re  = J(0, 1, "")
@@ -776,7 +872,13 @@ mata set matastrict on
     hit = J(rows(c), 1, 0)                             /* the record matched */
     todo = 1::rows(c)
     for (j = 1; j <= rows(re) & rows(todo) > 0; j++) {
-        m = ustrregexm(c[todo], re[j], 1) :== 1
+        // The translation depends only on the rule, never on other rows.
+        p = _cconv_pattern(re[j], lower)
+        // A backreference compares lowercase characters in Python: İ
+        // agrees with i, but ı matches only itself. Keep c for later rules.
+        x = c[todo]
+        if (lower) x = subinstr(x, "İ", "I")
+        m = ustrregexm(x, p, 1) :== 1
         if (! any(m)) continue
         todo2 = select(todo, m)
         for (i = 1; i <= rows(todo2); i++) hit[todo2[i]] = j
