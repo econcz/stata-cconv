@@ -1,5 +1,5 @@
-*! version 1.1.4  14dec2026  I I Bolotov
-* CERTIFICATION FILE for cconv 1.1.4
+*! version 1.1.6  20dec2026  I I Bolotov
+* CERTIFICATION FILE for cconv 1.1.6
 * (reference values: the shared examples of the READMEs of pyconvertu 1.2.0     
 * for Python, rconvertu 1.2.0, ConvertU.jl 1.0.0, and mconvertu 1.0.0)          
 * Unicode checks also compare the custom rules with pyconvertu if available.
@@ -138,7 +138,7 @@ assert name_ru == "Афганистан" & name_zh == "阿富汗"
 restore
 
 * the bundled classification: every code and English or French name gives its   
-* own record, also decomposed (NFD) and padded; 141 Czech names are matched,    
+* own record, also decomposed (NFD) and padded; 142 Czech names are matched,    
 * each to its own record, and no Russian or Chinese name                        
 foreach s in iso2 iso3 isoN name_en name_fr {
 	quietly generate strL in_d = ustrnormalize(`s', "nfd")
@@ -153,7 +153,7 @@ foreach s in iso2 iso3 isoN name_en name_fr {
 foreach s in name_cs name_ru name_zh {
 	quietly cconv `s', to(iso3) generate(out)
 	quietly count if out != `s'
-	assert r(N) == cond("`s'" == "name_cs", 141, 0)
+	assert r(N) == cond("`s'" == "name_cs", 142, 0)
 	assert out == iso3 if out != `s'
 	drop out
 }
@@ -834,6 +834,25 @@ input str8 field strL text strL ref
 "iso3" "Mozam"      "MOZ"
 "iso3" "Turkme"     "TUR"
 "iso3" "Tuvalux"    "LUX"
+"iso3" "Mauritania, Islamic Republic of" "MRT"
+"iso3" "Palau, Republic of" "PLW"
+"iso3" "Nauru, Republic of" "NRU"
+"iso3" "Equatorial Guinea, Republic of" "GNQ"
+"iso3" "Liechtenstein, Principality of" "LIE"
+"iso3" "Aruba, Kingdom of the Netherlands" "ABW"
+"iso3" "Sub-Saharan Africa (excluding high income)" "Sub-Saharan Africa (excluding high income)"
+"iso3" "Western Sahara" "ESH"
+"iso3" "Západní Sahara" "ESH"
+"iso3" "Litva" "LTU"
+"iso3" "Austrálie" "AUS"
+"iso3" "Utd. Kingdom" "GBR"
+"iso3" "Guinea Bissau" "GNB"
+"iso3" "Kingdom of the Netherlands" "NLD"
+"iso3" "Saudi Arabia, Kingdom of" "SAU"
+"iso3" "Litauen" "LTU"
+"iso3" "Austràlia" "AUS"
+"iso3" "Sahara Zachodnia" "ESH"
+"iso3" "Ukingo wa Magharibi na Ukanda wa Gaza wa Palestina" "PSE"
 "iso3" "Mozam"      "MOZ"
 "iso3" "AF"         "AFG"
 end
