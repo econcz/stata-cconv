@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.1.6  20dec2026}{...}
+{* *! version 1.2.0  29dec2026}{...}
 {viewerjumpto "Syntax" "cconv##syntax"}{...}
 {viewerjumpto "Description" "cconv##description"}{...}
 {viewerjumpto "Classification" "cconv##classification"}{...}
@@ -15,8 +15,8 @@
 {phang}
 {cmd:cconv} {hline 2} From/to classification converter: converts a string
 variable into a classification with a JSON mapping of regular expressions, by
-default ISO 3166-1 country codes and names in English, French, Czech,
-Russian, and Chinese (Mata and libjson)
+default ISO 3166-1 country codes and names in seven languages (Mata and
+libjson)
 
 {title:Requirements}
 
@@ -30,7 +30,8 @@ The two are separate packages. {cmd:cconv} itself is installed from SSC
 {cmd:. ssc install cconv, replace}{p_end}
 
 {phang}
-The GitHub release, with the certification file, is on
+The GitHub release, with the certification file and the five ancillary
+classifications, is on
 {browse "https://github.com/econcz/stata-cconv":GitHub}; copy its files into
 a folder on the {helpb adopath}, e.g., the PERSONAL folder. {bf:libjson} is
 installed with {cmd:ssc install libjson}; if {bf:libjson.mlib} is not found,
@@ -40,7 +41,7 @@ were run with the SSC version of {bf:libjson} distributed on 6 September
 2014.{p_end}
 
 {pstd}
-For version 1.1.6 from conda, run
+For version 1.2.0 from conda, run
 {cmd:conda install -c ilyabolotov stata-cconv}
 in a terminal. Add the package directory to Stata's search path for
 the current session (replace {it:prefix} with the environment path):
@@ -119,15 +120,15 @@ observations and use the result where needed (Example 1).{p_end}
 {title:Description}
 
 {pstd}
-{cmd:cconv} converts a string variable into a target classification with a
-JSON mapping of regular expressions: e.g., country names in English or
-French and ISO 3166-1 alpha-2, alpha-3, or numeric codes into any of these or
-into the names in Czech, Russian, or Chinese. It can also return the values
-of one field of the classification ({cmd:__classification}) and print its
-metadata and sources ({cmd:__info}) or its records ({cmd:__dump}). The file
-is checked and read with {bf:libjson} and the matching is performed in Mata,
-so no Python is needed; {helpb pyconvertu} is the Python-based alternative,
-which reads the same files and also writes them.
+{cmd:cconv} converts a string variable into a target classification with a JSON
+mapping of regular expressions: e.g., country names in English, French, Spanish,
+Russian, Czech, Arabic, or Chinese and ISO 3166-1 alpha-2, alpha-3, or numeric
+codes into any of these names or codes. It can also return the values of one
+field of the classification ({cmd:__classification}) and print its metadata and
+sources ({cmd:__info}) or its records ({cmd:__dump}). The file is checked and
+read with {bf:libjson} and the matching is performed in Mata, so no Python is
+needed; {helpb pyconvertu} is the Python-based alternative, which reads the same
+files and also writes them.
 
 {pstd}
 Every value is matched in Unicode normalization form C (NFC) and without
@@ -173,18 +174,18 @@ not normalized or trimmed; an empty string is not matched at all.{p_end}
 {pstd}
 Three properties matter most in practice:
 
-{phang2}{c -} {bf:The order of the records matters.} The first matching
-record wins, so a broad pattern placed early takes the values of the records
-after it. In the bundled classification, every code and English or French
-name matches exactly one record, also decomposed and padded.{p_end}
+{phang2}{c -} {bf:The order of the records matters.} The first matching record
+wins, so a broad pattern placed early takes the values of the records after it.
+In the bundled classification, every code and every name in the seven languages
+matches exactly one record, also decomposed and padded.{p_end}
 {phang2}{c -} {bf:Unmatched text passes through.} The result can mix
 converted values and unconverted ones; compare it with the input or with the
 values of the field ({cmd:__classification}) to find the values that were
 not converted (Examples 3 and 7).{p_end}
-{phang2}{c -} {bf:The patterns are Python {cmd:re} patterns} in every
-version: {cmd:cconv} runs them with ICU, R and Julia with PCRE, and MATLAB
-after a translation. A classification meant for all versions should use the
-portable subset described in
+{phang2}{c -} {bf:The patterns are Python {cmd:re} patterns} in every version:
+{cmd:cconv} runs them with ICU, R and Julia with PCRE2 (rconvertu always sets
+{cmd:perl = TRUE}), and MATLAB after a translation. A classification meant for
+all versions should use the portable subset described in
 {help cconv##classification:Classification}.{p_end}
 
 {pstd}
@@ -208,43 +209,41 @@ the default classification of {helpb pyconvertu} and of the Python, R,
 Julia, and MATLAB versions:
 
 {p2colset 9 21 23 2}{...}
-{p2col :{bf:iso2}}alpha-2 code, e.g., {bf:AF}; recognized as input{p_end}
-{p2col :{bf:iso3}}alpha-3 code, e.g., {bf:AFG}; recognized as input{p_end}
+{p2col :{bf:iso2}}alpha-2 code, e.g., {bf:AF}{p_end}
+{p2col :{bf:iso3}}alpha-3 code, e.g., {bf:AFG}{p_end}
 {p2col :{bf:isoN}}numeric code, three digits as text, e.g., {bf:004} (empty
-for Kosovo); recognized as input{p_end}
-{p2col :{bf:name_en}}English short name, e.g., {it:Afghanistan}; recognized
-as input{p_end}
-{p2col :{bf:name_fr}}French short name, e.g., {it:Afghanistan (l')};
-recognized as input{p_end}
-{p2col :{bf:name_cs}}Czech short name, e.g., {it:Afghánistán}; recognized as
-input only where a pattern also matches the Czech spelling{p_end}
-{p2col :{bf:name_ru}}Russian short name, e.g., {it:Афганистан}; not
-recognized as input{p_end}
-{p2col :{bf:name_zh}}Chinese short name, e.g., {it:阿富汗}; not recognized
-as input{p_end}
+for Kosovo){p_end}
+{p2col :{bf:name_en}}English short name, e.g., {it:Afghanistan}{p_end}
+{p2col :{bf:name_fr}}French short name, e.g., {it:Afghanistan (l')}{p_end}
+{p2col :{bf:name_es}}Spanish short name, e.g., {it:Afganistán}{p_end}
+{p2col :{bf:name_ru}}Russian short name, e.g., {it:Афганистан}{p_end}
+{p2col :{bf:name_cs}}Czech short name, e.g., {it:Afghánistán}{p_end}
+{p2col :{bf:name_ar}}Arabic short name, e.g., {it:أفغانستان}{p_end}
+{p2col :{bf:name_zh}}Chinese short name, e.g., {it:阿富汗}{p_end}
 {p2colreset}{...}
 
 {pstd}
-The regular expressions take the English and French names (with common
-variants such as {it:Ivory Coast}, {it:Burma}, or {it:Holland}) and the three
-codes. The Czech, Russian, and Chinese names are output fields: a Russian or
-Chinese name is returned unchanged, and a Czech name is matched only where a
-pattern also matches its spelling (142 of 250, each to its own record, e.g.,
-{it:Japonsko} through the pattern for {it:Japon}). The metadata describe the
-fields, and the seven sources are printed by {cmd:__info} (Example 4).
+The regular expressions take the three codes and the names in all seven
+languages: English, French, Spanish, Russian, Czech, Arabic, and Chinese (with
+common variants such as {it:Ivory Coast}, {it:Burma}, or {it:Holland}). Every
+field is thus recognized as input and available as output; a name in another
+language is returned unchanged unless a pattern takes its spelling. The metadata
+describe the fields, and the four sources are printed by {cmd:__info} (Example
+4).
 
 {pstd}
-{bf:Other classifications.} The currency and language classifications
-shipped with {helpb pyconvertu}, {bf:iso4217-2026_all.json} (ISO 4217, 182
-records) and {bf:iso0639-2_all.json} (ISO 639-2, 487 records), are read
-with {opt from()}. ICU supports the named characters, e.g.,
-{bf:\N{c -(}LATIN SMALL LETTER D WITH STROKE{c )-}}, in three of their
-patterns (USD, VND, and Māori). A combining accent (U+0301) before
-{it:Dollar surinamais} is not a word character for {cmd:cconv}, so the
-result is {bf:SRD}, as in {helpb pyconvertu}. The file keeps withdrawn codes
-for historical data, so a conversion through a numeric code can end in
-another currency: {bf:ANG} gives {bf:532} ({bf:isoN}), the code that ISO 4217
-now assigns to {bf:XCG}, so {bf:532} gives {bf:XCG} ({bf:iso3}).
+{bf:Other classifications.} Five ancillary classifications in the same format
+are shipped with every version and are read here with {opt from()}:
+{bf:iso0639-2_all.json} (ISO 639 languages, 487 records),
+{bf:iso4217-2026_all.json} (ISO 4217 currencies, 182, with {bf:N_minor} and
+{bf:D_fund}), {bf:isogroups-un_m49.json} (regions of the United Nations M49
+standard, 251), {bf:isogroups-imf_weo.json} (country groups of the International
+Monetary Fund, 196), and {bf:isogroups-eu_ea.json} (European Union and euro
+area, 28). Their codes and their names in the seven languages are recognized in
+the same way, and {helpb findfile} gives the path of one. The currency file
+keeps withdrawn codes for historical data, so a conversion through a numeric
+code can end in another currency: {bf:ANG} gives {bf:532} ({bf:isoN}), the code
+that ISO 4217 now assigns to {bf:XCG}, so {bf:532} gives {bf:XCG} ({bf:iso3}).
 
 {pstd}
 {bf:The classification format.} A classification is a JSON array of
@@ -306,20 +305,20 @@ JSON: {bf:NaN}, {bf:Infinity}, and {bf:-Infinity}, which are not JSON, stop
 escapes, keeps its last value, as with Python's {cmd:json.load()}. The path
 may contain any character, e.g., spaces, apostrophes, or non-ASCII
 letters.{p_end}
-{phang2}{c -} {bf:Portable patterns.} For a file that works as alike as
-possible in all versions, write word boundaries as {bf:(.*\W)?x(\W.*)?}
-rather than {bf:\b}, and accented letters as {bf:\xe9} escapes rather than
-{bf:\u00e9} (PCRE has no {bf:\u}) or a literal {bf:é}, as in the
-bundled file; a named character such as
-{bf:\N{c -(}LATIN SMALL LETTER E WITH ACUTE{c )-}} works in every version
-for Latin, Greek, and Cyrillic letters and for punctuation, currency, and
-letterlike symbols. Use {bf:[iIİı]} to match all four forms even in older
-versions. Other case folds can differ (ICU matches {bf:ß} with {bf:ss}).
-Use numbered groups rather than Python's {bf:(?P<name>...)} and literal
-letters rather than Python's octal escapes. Conversely, ICU accepts the
-named backreference {bf:(?<n>i)\k<n>} and the escape {bf:\x{c -(}69{c )-}},
-both invalid in Python. Use {bf:(i)\1} and {bf:\x69} instead. Test unusual
-input in each version you use.{p_end}
+{phang2}{c -} {bf:Portable patterns.} For a file that works alike in all
+versions, write the characters themselves (a literal {bf:é}, {bf:č}, {bf:я}, or
+{bf:中}) rather than {bf:\xe9}, {bf:\u00e9}, or {bf:\N{c -(}...{c )-}} escapes
+(PCRE has no {bf:\u}), {bf:[0-9]} rather than {bf:\d}, and a written-out class
+such as {bf:[^a-z0-9_À-ɏͰ-ӿḀ-ỿ]} rather than {bf:\W} or {bf:\b}, as in the
+bundled files; look-aheads such as {bf:(?!...)} work in every version (in R
+through PCRE2, which rconvertu always uses), and the bundled patterns stay
+within 2,045 bytes. Use {bf:[iIİı]} to match all four forms even in older
+versions. Other case folds can differ (ICU matches {bf:ß} with {bf:ss} and the
+ligature U+FB06 with {bf:st}). Use numbered groups rather than Python's
+{bf:(?P<name>...)} and literal letters rather than Python's octal escapes.
+Conversely, ICU accepts the named backreference {bf:(?<n>i)\k<n>} and the escape
+{bf:\x{c -(}69{c )-}}, both invalid in Python. Use {bf:(i)\1} and {bf:\x69}
+instead. Test unusual input in each version you use.{p_end}
 
 {pstd}
 {bf:libjson} only reads JSON, so {cmd:cconv} cannot write a classification.
@@ -334,10 +333,10 @@ A classification of your own is written from the data in memory with
 {dlgtab:Classification}
 
 {phang}
-{opt to(field)} names the field of the classification to return: in the
-bundled classification, {bf:iso2}, {bf:iso3}, {bf:isoN}, {bf:name_en},
-{bf:name_fr}, {bf:name_cs}, {bf:name_ru}, or {bf:name_zh}. Records without
-this field are skipped; if no record has it, the values are returned
+{opt to(field)} names the field of the classification to return: in the bundled
+classification, {bf:iso2}, {bf:iso3}, {bf:isoN}, {bf:name_en}, {bf:name_fr},
+{bf:name_es}, {bf:name_ru}, {bf:name_cs}, {bf:name_ar}, or {bf:name_zh}. Records
+without this field are skipped; if no record has it, the values are returned
 unchanged. {opt to()} is required for a conversion and for
 {cmd:__classification}; {cmd:__info} and {cmd:__dump} ignore it.
 
@@ -381,11 +380,11 @@ lines up to that width, is the reliable copy.
 
 {pstd}
 The same converter is available in Python
-({browse "https://github.com/econcz/pyconvertu":pyconvertu} 1.2.4), R
-({browse "https://github.com/econcz/rconvertu":rconvertu} 1.2.4),
-Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.0.4,
+({browse "https://github.com/econcz/pyconvertu":pyconvertu} 1.3.0), R
+({browse "https://github.com/econcz/rconvertu":rconvertu} 1.3.0),
+Julia ({browse "https://github.com/econcz/ConvertU.jl":ConvertU.jl} 1.1.0,
 a port of rconvertu), and MATLAB
-({browse "https://github.com/econcz/mconvertu":mconvertu} 1.1.4, which
+({browse "https://github.com/econcz/mconvertu":mconvertu} 1.2.0, which
 needs base MATLAB only and also runs in GNU Octave). The MATLAB package is
 also available through MATLAB Central File Exchange (entry 185412)
 and, as {cmd:matlab-mconvertu}, in the conda channel {cmd:ilyabolotov}, as
@@ -393,9 +392,9 @@ are the Python, R, and Julia versions ({cmd:pyconvertu},
 {cmd:r-rconvertu}, and {cmd:julia-convertu}) and this command
 ({cmd:stata-cconv}). Their READMEs contain the same examples with their
 output. In Stata,
-{helpb pyconvertu} 1.4.6 converts with Python. All six share the bundled
-classification and give the same results on its codes and English and French
-names.
+{helpb pyconvertu} 1.5.0 converts with Python. All six share the bundled
+classifications and give the same results on their codes and on their names
+in seven languages.
 
 {pstd}
 A conversion of the other versions corresponds to
@@ -415,13 +414,13 @@ value. {opt to()} is required.
 All versions match the NFC form of the input without outer whitespace,
 case-insensitively, and without a multiline flag; they take the first
 matching record (a zero-width match counts) and return unmatched text
-unchanged. They give the same results on every code and English and French
-name of the bundled classification, converted into each of the eight fields,
-in NFC, NFD, and padded form, and on unmatched text; other inputs and
-classifications can meet the dialect differences listed under
-{help cconv##limitations:Limitations}. The currency and language
-classifications shipped with {helpb pyconvertu} ({bf:iso4217-2026_all.json}
-and {bf:iso0639-2_all.json}) can be read by every version. All versions read
+unchanged. They give the same results on every code and every name in the
+seven languages of the bundled classification and of the five ancillary
+ones, converted into each of their fields, in NFC, NFD, and padded form, and
+on unmatched text; other inputs and classifications can meet the dialect
+differences listed under {help cconv##limitations:Limitations}. The five
+ancillary classifications (languages, currencies, and three sets of
+country groups) are shipped with every version. All versions read
 UTF-8 files only, refuse {bf:NaN} and {bf:Infinity}, which are not JSON,
 when reading and writing, keep the last value of a key repeated in a record,
 leave elements that are not objects out of a written file, and leave an
@@ -463,7 +462,7 @@ with ICU, while {cmd:pyconvertu} matches every value in Python (see
 {title:Examples}
 
 {pstd}
-Examples 1 to 7 were run with {cmd:cconv} 1.1.6 (Stata 19, macOS arm64).
+Examples 1 to 7 were run with {cmd:cconv} 1.2.0 (Stata 19, macOS arm64).
 Example 8 illustrates the change in 1.1.4. The certification file
 {bf:cconv_certification.do} includes checks of the four forms of {bf:i}.
 
@@ -505,8 +504,8 @@ Example 8 illustrates the change in 1.1.4. The certification file
         {cmd:. cconv text, to(name_en) replace}
         {cmd:. describe text}
 
-        * 2. Czech, Russian, and Chinese names: any recognized input converts
-        * into them
+        * 2. Names in seven languages: any recognized input converts into
+        * them
         {cmd:. clear}
         {cmd:. input strL text}
         {cmd:  "Germany"}
@@ -518,15 +517,15 @@ Example 8 illustrates the change in 1.1.4. The certification file
         {cmd:. {c )-}}
         {cmd:. list}
 
-        * as input, they are recognized only where a pattern also matches
-        * them: Japonsko is matched through the pattern for the French Japon;
-        * Německo, Германия, and 德国 are returned unchanged
+        * as input, names in all seven languages are recognized (DEU, CHN,
+        * JPN, FRA, and EGY); Deutschland would be returned unchanged
         {cmd:. clear}
         {cmd:. input strL text}
-        {cmd:  "Německo"}
-        {cmd:  "Германия"}
-        {cmd:  "德国"}
+        {cmd:  "Alemania"}
+        {cmd:  "Китай"}
         {cmd:  "Japonsko"}
+        {cmd:  "法国"}
+        {cmd:  "مصر"}
         {cmd:  end}
         {cmd:. cconv text, to(iso3) print}
 
@@ -559,7 +558,8 @@ Example 8 illustrates the change in 1.1.4. The certification file
 
         * the complete bundled classification in the data: the other fields
         * converted from iso3
-        {cmd:. local fields iso2 isoN name_en name_fr name_cs name_ru name_zh}
+        {cmd:. local fields iso2 isoN name_en name_fr name_es name_ru name_cs}
+        {cmd:. local fields `fields' name_ar name_zh}
         {cmd:. foreach s of local fields {c -(}}
         {cmd:.     cconv iso3, to(`s') generate(`s')}
         {cmd:. {c )-}}
@@ -770,15 +770,15 @@ current ISO 3166-1 list. Names of former countries are returned unchanged
 ({it:Czechoslovakia}, {it:Yugoslavia}, {it:USSR}) or matched to a current
 country where a pattern takes them ({it:East Germany} gives {bf:DEU}); check
 historical data before converting them.{p_end}
-{phang}{c -} {bf:Output-only names.} Czech, Russian, and Chinese names are
-not recognized as input, except Czech names that a pattern also matches
-(Example 2).{p_end}
+{phang}{c -} {bf:Seven languages.} Names in languages other than the seven
+(Example 2) are returned unchanged unless a pattern takes their spelling:
+{it:Litauen} gives {bf:LTU}, {it:Deutschland} is returned unchanged.{p_end}
 {phang}{c -} {bf:Normalization.} Only NFC and outer whitespace are
 normalized; inner whitespace, punctuation, and compatibility forms (e.g.,
 full-width letters) are left to the patterns.{p_end}
 {phang}{c -} {bf:Regular-expression dialects.} The same pattern can behave
 differently in ICU ({cmd:cconv}), Python's {bf:re} ({helpb pyconvertu}),
-PCRE (R, Julia), and MATLAB's {bf:regexp}, e.g., {bf:\b}, {bf:\u} escapes,
+PCRE2 (R, Julia), and MATLAB's {bf:regexp}, e.g., {bf:\b}, {bf:\u} escapes,
 word characters, or special case folds. A backreference in a pattern with
 a case-sensitive group can still differ on {bf:İ}. The portable subset of
 {help cconv##classification:Classification} avoids most of these
@@ -788,15 +788,15 @@ the line size, so the JSON printed by {cmd:__info}, {cmd:__dump}, and
 {cmd:__classification} with {opt print} is split in a log where a value is
 long (see {opt print}); the file itself is the reliable copy.{p_end}
 {phang}{c -} {bf:Speed.} {cmd:cconv} cleans and converts each distinct value
-once and tries each record on the values that no earlier record matched.
-With the bundled classification in version 1.1.2,
-100,000 observations with five distinct values ({it:AF}, {it:Zimbabwe},
-{it:Atlantis}, {it:Czechia}, and {it:中国}) take about 0.3 seconds
-({helpb pyconvertu}: about 2.8 seconds), and 100,000 distinct values about 8
-seconds ({helpb pyconvertu}: about 4 seconds), on Stata 19 MP (macOS arm64);
-earlier versions matched every observation against the patterns one by one
-and took about 80 seconds for the first case. The time grows with the
-number of distinct values and of records and varies by machine.{p_end}
+once and tries each record on the values that no earlier record matched. With
+the bundled classification in version 1.2.0, 100,000 observations with five
+distinct values ({it:AF}, {it:Zimbabwe}, {it:Atlantis}, {it:Czechia}, and
+{it:中国}) take about 0.7 seconds ({helpb pyconvertu}: about 16 seconds), and
+100,000 distinct values that match nothing about 98 seconds
+({helpb pyconvertu}: about 32 seconds), on Stata 19 MP (macOS arm64); with the
+shorter patterns of version 1.1.6, the two cases took about 0.3 and 8 seconds.
+The time grows with the number of distinct values and of records and varies by
+machine.{p_end}
 {phang}{c -} {bf:Lenient parsing.} {cmd:cconv} checks the strings, the
 values, and the brackets of the file itself and leaves the commas and the
 colons to {bf:libjson}, which accepts a few errors that Python rejects, e.g.,
@@ -805,40 +805,40 @@ classification of your own with {helpb pyconvertu} or another version, which
 reject them.{p_end}
 
 {marker whatsnew}{...}
-{title:What's new in version 1.1.6}
+{title:What's new in version 1.2.0}
 
 {pstd}
-Six long country names used by the International Monetary Fund now get their
-own codes: {it:Mauritania, Islamic Republic of} gives {bf:MRT} (before:
-{bf:AUS}), {it:Palau, Republic of} gives {bf:PLW} (before: {bf:AUS}),
-{it:Nauru, Republic of} gives {bf:NRU} (before: {bf:AUS}),
-{it:Equatorial Guinea, Republic of} gives {bf:GNQ} (before: {bf:GNB}),
-{it:Liechtenstein, Principality of} gives {bf:LIE} (before: {bf:LTU}), and
-{it:Aruba, Kingdom of the Netherlands} gives {bf:ABW} (before: {bf:NLD}). The
-regional aggregate {it:Sub-Saharan Africa (excluding high income)} is returned
-unchanged instead of giving {bf:ESH}.
+The bundled classification is the updated ISO 3166-1 list with names in seven
+languages: English, French, Spanish, Russian, Czech, Arabic, and Chinese.
+Spanish ({bf:name_es}) and Arabic ({bf:name_ar}) are new fields, and the regular
+expressions now recognize the names in all seven languages, not only the English
+and French ones: {it:Alemania}, {it:Германия}, {it:Německo}, {it:ألمانيا}, and
+{it:德国} all give {bf:DEU}. The codes are the same, and every English and French
+name of version 1.1.6 still gives its own record. The file lists four sources.
 
 {pstd}
-The regular expressions of Australia, Guinea-Bissau, Lithuania, the
-Netherlands, the United Kingdom, and Western Sahara are narrower; the other
-244, and all codes and names, are the same. Every code and every English and
-French name still gives its own record, and the Czech name {it:Západní Sahara}
-is now recognized as well. Common spellings in other languages, e.g.,
-{it:Litauen}, {it:Austràlia}, or {it:Sahara Zachodnia}, are still recognized;
-only a few rare ones that matched by chance, e.g., {it:Lithwania}, are
-returned unchanged.
+The patterns use one syntax for all versions: literal characters instead of
+escapes, {bf:[0-9]}, a written-out class instead of {bf:\W}, and look-aheads
+that keep names of rivers, gulfs, lakes, and cities from matching
+({it:Niger River} and {it:Mexico City} are returned unchanged). They give the
+same results in ICU ({cmd:cconv}), in Python's {bf:re} ({helpb pyconvertu}), in
+PCRE2 (R, where {cmd:perl = TRUE} is always on, and Julia), and in MATLAB and
+GNU Octave. Five ancillary classifications in the same format (languages,
+currencies, and three sets of country groups) are shipped with the package; read
+them with {opt from()}. The syntax and the options are unchanged.
 
-{title:Changes in version 1.1.4}
+{title:Changes in versions 1.1.6 and 1.1.4}
 
 {pstd}
-Version 1.1.4 matches the four forms of {bf:i} as in {helpb pyconvertu},
-also in classes and ranges. For example, {it:Guinea-Bİssau} now gives
-{bf:GNB} instead of {bf:GIN}. A combining dot left after NFC is no longer
-a word character. The classification file itself has not changed.
-Each rule is translated independently of the other observations. In verbose
-mode ({bf:(?x)}), parentheses in a line comment do not alter the case
-setting of a surrounding {bf:(?-i:...)} group. Thus {bf:I} has the same
-result by itself and alongside {bf:İ}.
+Version 1.1.6 gave six long country names used by the International Monetary
+Fund their own codes (e.g., {it:Mauritania, Islamic Republic of} gives
+{bf:MRT}), returned the regional aggregate
+{it:Sub-Saharan Africa (excluding high income)} unchanged, and narrowed the
+regular expressions of six countries. Version 1.1.4 matched the four forms of
+{bf:i} as in {helpb pyconvertu}, also in classes and ranges ({it:Guinea-Bİssau}
+gives {bf:GNB}, not {bf:GIN}), no longer counted a combining dot left after NFC
+as a word character, and translated each rule independently of the other
+observations, so that {bf:I} has the same result by itself and alongside {bf:İ}.
 
 {title:Changes in version 1.1.2}
 
@@ -948,7 +948,7 @@ and the certification file {bf:cconv_certification.do} was added.{p_end}
 {p 8 8 2}
 Bolotov, I. (2025). CCONV: Stata module to convert a string variable to a
     classification from a built-in or user-defined JSON file using
-    libjson (version 1.1.6). Available from
+    libjson (version 1.2.0). Available from
     {browse "https://ideas.repec.org/c/boc/bocode/s459544.html"}.
 
 {title:License}

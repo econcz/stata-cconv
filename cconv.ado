@@ -1,4 +1,4 @@
-*! version 1.1.6  20dec2026  I I Bolotov
+*! version 1.2.0  29dec2026  I I Bolotov
 program def cconv
 	version 15
 	/*
@@ -15,9 +15,9 @@ program def cconv
 		never matched; a value that is not a string is returned as its compact  
 		JSON text, with numbers as written in the file; a record without the    
 		field in to() or with a pattern ICU cannot compile is skipped. By       
-		default, ISO 3166-1 codes and country names in English or French are    
-		converted into the codes or the names in English, French, Czech,        
-		Russian, or Chinese. __classification returns the values of one field,  
+		default, ISO 3166-1 codes and country names in English, French, Spanish,
+		Russian, Czech, Arabic, or Chinese are converted into any of these codes
+		or names. __classification returns the values of one field,             
 		__info prints the metadata and sources, and __dump prints the records,  
 		both as JSON, whose long lines Stata wraps in logs (pyconvertu __dump   
 		writes a file). The options, among them one new variable in generate(), 

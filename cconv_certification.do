@@ -1,7 +1,7 @@
-*! version 1.1.6  20dec2026  I I Bolotov
-* CERTIFICATION FILE for cconv 1.1.6
-* (reference values: the shared examples of the READMEs of pyconvertu 1.2.0     
-* for Python, rconvertu 1.2.0, ConvertU.jl 1.0.0, and mconvertu 1.0.0)          
+*! version 1.2.0  29dec2026  I I Bolotov
+* CERTIFICATION FILE for cconv 1.2.0
+* (reference values: the shared examples of the READMEs of pyconvertu 1.3.0     
+* for Python, rconvertu 1.3.0, ConvertU.jl 1.1.0, and mconvertu 1.2.0)          
 * Unicode checks also compare the custom rules with pyconvertu if available.
 version 15
 clear all
@@ -81,7 +81,7 @@ quietly replace subset = iso3 in 1/2
 assert subset == cond(_n <= 2, ref, text)
 drop iso3 subset
 
-* example 2: Czech, Russian, and Chinese names as output and as input           
+* example 2: names in seven languages as output and as input                    
 clear
 input str8 field strL text strL ref
 "name_cs" "Germany"                  "Německo"
@@ -93,10 +93,12 @@ input str8 field strL text strL ref
 "name_zh" "Germany"                  "德国"
 "name_zh" "Chine"                    "中华人民共和国"
 "name_zh" "United States of America" "美利坚合众国（美国）"
-"iso3"    "Německo"                  "Německo"
-"iso3"    "Германия"                 "Германия"
-"iso3"    "德国"                     "德国"
+"iso3"    "Alemania"                 "DEU"
+"iso3"    "Китай"                    "CHN"
 "iso3"    "Japonsko"                 "JPN"
+"iso3"    "法国"                     "FRA"
+"iso3"    "مصر"                      "EGY"
+"iso3"    "Deutschland"              "Deutschland"
 end
 _cert_check
 
@@ -124,7 +126,8 @@ quietly cconv __info
 quietly cconv __classification, to(iso3) generate(iso3)
 assert _N == 250
 isid iso3
-foreach s in iso2 isoN name_en name_fr name_cs name_ru name_zh {
+local names name_en name_fr name_es name_ru name_cs name_ar name_zh
+foreach s in iso2 isoN `names' {
 	quietly cconv iso3, to(`s') generate(`s')
 }
 quietly count if isoN == ""
@@ -135,12 +138,13 @@ quietly keep if iso3 == "AFG"
 assert iso2 == "AF" & isoN == "004" & name_en == "Afghanistan"
 assert name_fr == "Afghanistan (l')" & name_cs == "Afghánistán"
 assert name_ru == "Афганистан" & name_zh == "阿富汗"
+assert name_es == "Afganistán" & name_ar == "أفغانستان"
 restore
 
-* the bundled classification: every code and English or French name gives its   
-* own record, also decomposed (NFD) and padded; 142 Czech names are matched,    
-* each to its own record, and no Russian or Chinese name                        
-foreach s in iso2 iso3 isoN name_en name_fr {
+* the bundled classification: every code and every name in the seven            
+* languages (English, French, Spanish, Russian, Czech, Arabic, and Chinese)     
+* gives its own record, also decomposed (NFD) and padded                        
+foreach s in iso2 iso3 isoN `names' {
 	quietly generate strL in_d = ustrnormalize(`s', "nfd")
 	quietly generate strL in_p = uchar(160) + `s' + char(9)
 	foreach f in `s' in_d in_p {
@@ -150,12 +154,46 @@ foreach s in iso2 iso3 isoN name_en name_fr {
 	}
 	drop in_d in_p
 }
-foreach s in name_cs name_ru name_zh {
-	quietly cconv `s', to(iso3) generate(out)
-	quietly count if out != `s'
-	assert r(N) == cond("`s'" == "name_cs", 142, 0)
-	assert out == iso3 if out != `s'
-	drop out
+* the look-aheads of the patterns keep rivers, cities, lakes, and gulfs from    
+* matching, and a name in another language is returned unchanged                
+clear
+input str8 field strL text strL ref
+"iso3" "Niger River"    "Niger River"
+"iso3" "Mexico City"    "Mexico City"
+"iso3" "Lake Chad"      "Lake Chad"
+"iso3" "Gulf of Mexico" "Gulf of Mexico"
+"iso3" "Río Uruguay"    "Río Uruguay"
+"iso3" "Niger"          "NER"
+"iso3" "Mexico"         "MEX"
+"iso3" "Deutschland"    "Deutschland"
+end
+_cert_check
+
+* the five ancillary classifications beside the bundled one, read with          
+* from(): the number of records, and every code and every name in the seven     
+* languages gives its own record (the numeric code 532 of the withdrawn ANG     
+* gives its successor, XCG)                                                     
+foreach a in "iso0639-2_all 487 iso2" "iso4217-2026_all 182 isoN"            ///
+	"isogroups-eu_ea 28 iso2 isoN" "isogroups-imf_weo 196 iso2 isoN"         ///
+	"isogroups-un_m49 251 iso2 isoN" {
+	gettoken file a : a
+	gettoken n codes : a
+	quietly findfile `file'.json
+	local from `"`r(fn)'"'
+	clear
+	quietly cconv __classification, to(iso3) from(`"`from'"')                ///
+		generate(iso3)
+	assert _N == `n'
+	isid iso3
+	foreach s in `codes' `names' {
+		quietly cconv iso3, to(`s') from(`"`from'"') generate(`s')
+	}
+	foreach s in iso3 `codes' `names' {
+		quietly cconv `s', to(iso3) from(`"`from'"') generate(out)
+		assert out == iso3 if `s' != "" & !("`s'" == "isoN" & iso3 == "ANG")
+		assert out == "XCG" if "`s'" == "isoN" & iso3 == "ANG"
+		drop out
+	}
 }
 
 * example 5: panel dimensions (ISO 3166-1 alpha-3 codes for 2000-2020)          
@@ -397,7 +435,7 @@ program define _cert_print
 	mata: for (_i = 1; _i <= rows(_L); _i++) fput(_fh, _L[_i])
 	mata: fclose(_fh)
 end
-tempfile p1 p2 p3 p4 p5
+tempfile p1 p2 p3 p4 p5 p6
 _cert_print `p1' cconv __info
 _cert_print `p2' cconv __dump
 _cert_print `p3' cconv __classification, to(iso3) print
@@ -407,9 +445,13 @@ mata: _L = cat(st_local("p2"))
 mata: assert(_L[1] == "[" & _L[2] == "  {" & _L[rows(_L)] == "]")
 mata: _L = cat(st_local("p3"))
 mata: assert(rows(_L) == 252 & _L[1] == "{" & _L[252] == "}")
-mata: assert(_L[2] == `"  "iso3": "PRK","')
-_cert_print `p4' cconv __info, from(`p1')
-assert fileread("`p4'") == fileread("`p1'")
+mata: assert(_L[2] == `"  "iso3": "BES","')
+* (the metadata of the currency classification are read back: a footnote of     
+* the bundled one is longer than the line size of 255, and Stata wraps it)      
+quietly findfile iso4217-2026_all.json
+_cert_print `p6' cconv __info, from(`"`r(fn)'"')
+_cert_print `p4' cconv __info, from(`p6')
+assert fileread("`p4'") == fileread("`p6'")
 _cert_print `p5' cconv __dump, from(`esc')
 clear
 quietly cconv __classification, to(x) generate(x) from(`p5')
@@ -818,8 +860,8 @@ capture cconv text, to(iso3) generate(z) replace
 assert _rc == 900 & _N == 1 & c(k) == c(maxvar) - 2 & text == "AF"
 assert "`: type text'" == "str2"
 
-* repeated values, a value with other padding or case, and truncated names      
-* that several records match: the first matching record wins, an unmatched      
+* repeated values, a value with other padding or case, and truncated or         
+* lengthened names: the first matching record wins, an unmatched                
 * value keeps its own padding, and each value gives the result it gives alone   
 * (cconv converts each distinct value once); pyconvertu gives the same          
 * results on every English name cut to 3 to 6 letters, also in lower case       
@@ -832,8 +874,8 @@ input str8 field strL text strL ref
 "iso3" "AF"         "AFG"
 "iso3" " af"        "AFG"
 "iso3" "Mozam"      "MOZ"
-"iso3" "Turkme"     "TUR"
-"iso3" "Tuvalux"    "LUX"
+"iso3" "Turkme"     "TKM"
+"iso3" "Tuvalux"    "TUV"
 "iso3" "Mauritania, Islamic Republic of" "MRT"
 "iso3" "Palau, Republic of" "PLW"
 "iso3" "Nauru, Republic of" "NRU"
