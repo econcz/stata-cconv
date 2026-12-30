@@ -1,4 +1,4 @@
-*! version 1.2.0  29dec2026  I I Bolotov
+*! version 1.2.0  31dec2026  I I Bolotov
 * CERTIFICATION FILE for cconv 1.2.0
 * (reference values: the shared examples of the READMEs of pyconvertu 1.3.0     
 * for Python, rconvertu 1.3.0, ConvertU.jl 1.1.0, and mconvertu 1.2.0)          

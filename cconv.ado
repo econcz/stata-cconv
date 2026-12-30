@@ -1,4 +1,12 @@
-*! version 1.2.0  29dec2026  I I Bolotov
+*! version 1.2.0  31dec2026  I I Bolotov
+* libjson (SSC) must be there before the rest of this file is loaded            
+cap which libjson.mlib
+if _rc {
+	di as err "installing {helpb libjson} (dependency)"
+	ssc install libjson
+	mata: mata mlib index
+}
+
 program def cconv
 	version 15
 	/*
@@ -41,12 +49,6 @@ program def cconv
 	syntax 																	///
 	name(name=name) [, to(string) Generate(string) replace print			///
 	from(string)]
-	// check for third-party packages from SSC                                  
-	cap which libjson.mlib
-	if _rc {
-		di as err "installing {helpb libjson} (dependency)"
-		ssc install libjson
-	}
 	// import classification                                                    
 	if trim(`"`from'"') == "" {
 		qui findfile `"cconv_classification.json"'

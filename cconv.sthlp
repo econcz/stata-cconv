@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.2.0  29dec2026}{...}
+{* *! version 1.2.0  31dec2026}{...}
 {viewerjumpto "Syntax" "cconv##syntax"}{...}
 {viewerjumpto "Description" "cconv##description"}{...}
 {viewerjumpto "Classification" "cconv##classification"}{...}
@@ -826,6 +826,11 @@ PCRE2 (R, where {cmd:perl = TRUE} is always on, and Julia), and in MATLAB and
 GNU Octave. Five ancillary classifications in the same format (languages,
 currencies, and three sets of country groups) are shipped with the package; read
 them with {opt from()}. The syntax and the options are unchanged.
+
+{pstd}
+If {helpb libjson} is missing, {cmd:cconv} now installs it from SSC before its
+Mata code is compiled (since the file of 31 December 2026). Before, the command
+stopped with {bf:class libjson undefined}, r(3000).
 
 {title:Changes in versions 1.1.6 and 1.1.4}
 
