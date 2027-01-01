@@ -959,8 +959,8 @@ Bolotov, I. (2025). CCONV: Stata module to convert a string variable to a
 {title:License}
 
 {pstd}
-{cmd:cconv} is free software under the MIT License; see the file
-{bf:LICENSE} at {browse "https://github.com/econcz/stata-cconv"}.
+{cmd:cconv} is free software under the GNU General Public License, version 3;
+see the file {bf:LICENSE} at {browse "https://github.com/econcz/stata-cconv"}.
 {bf:libjson} is a separate package with its own terms.{p_end}
 
 
